@@ -1,0 +1,25 @@
+# Runs test-macos/run.sh on GitHub's macOS runners (Apple Silicon and Intel). Plain run steps only: the fork's Actions
+# policy allows no external actions. Results go to the job log, a summary plus a base64 tarball of every file.
+name: macos-locale
+on:
+  push:
+    branches: [ 'test/macos-locale' ]
+  workflow_dispatch:
+jobs:
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ macos-15, macos-15-intel ]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - name: Run
+        run: |
+          git clone -q --depth 1 --branch "$GITHUB_REF_NAME" "https://github.com/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/mc"
+          git clone -q --depth 1 https://github.com/Ylianst/MeshCentral.git "$RUNNER_TEMP/upstream"
+          MC="$RUNNER_TEMP/mc" UPSTREAM="$RUNNER_TEMP/upstream" OUT="$RUNNER_TEMP/out" bash "$RUNNER_TEMP/mc/test-macos/run.sh"
+      - name: Results
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP" && tar -czf out.tgz out && echo "BEGIN-RESULTS $(wc -c < out.tgz)" && base64 -b 76 -i out.tgz && echo "END-RESULTS"
